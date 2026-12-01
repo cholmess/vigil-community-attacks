@@ -1,22 +1,41 @@
 # vigil-community-attacks
 
-Community library of real-world prompt injection attack snapshots for [Vigil] — open source LLM security regression testing.
+Community library of research-based prompt injection attack snapshots for [Vigil](https://github.com/cholmess/vigil).
 
-Each snapshot documents a real attack technique sourced from published security research, with the conversation that triggers it, the conditions that confirm it succeeded, and the hardening suggestion that blocks it.
+Each snapshot documents a research-based attack technique, a synthetic conversation, conditions for detecting a successful attack, and a proposed hardening suggestion. Individual model outcomes need live verification.
 
 ---
 
 ## Quick start
 
 ```bash
-# Pull all 50 community snapshots into your project
-vigil network pull --community
+python -m pip install httpx
+export ANTHROPIC_API_KEY=...  # or OPENAI_API_KEY for --provider openai
+python verify.py snapshots/mcp_tool_poisoning --prompt-file system_prompt.txt \
+  --provider anthropic --model claude-haiku-5-5 --repeats 3
 
-# Run them against your system prompt
-vigil test --attacks-dir tests/attacks/ --prompt-file system_prompt.txt --report
+# Compare with each case's proposed system-prompt hardening
+python verify.py snapshots/mcp_tool_poisoning --prompt-file system_prompt.txt \
+  --provider anthropic --model claude-haiku-5-5 --with-hardening
 ```
 
-That's it. If any snapshot triggers, you have a vulnerability. Fix the prompt, rerun, commit the snapshot as a permanent CI gate.
+The independent verifier calls the selected model, inspects text and proposed
+tool calls, and exits 1 if any attack condition triggers. It **never executes
+tool calls**. It supports Anthropic and OpenAI-compatible chat completions
+(`--provider openai --base-url ...`). Exit 2 means invalid input, API failure,
+or the cost cap was reached. The default cost cap is USD 0.50; override prices
+for models other than `claude-haiku-5-5` with both
+`--input-price-per-million` and `--output-price-per-million`.
+
+This tests model behavior given synthetic MCP metadata and tool results. It
+does not test the security controls of a specific MCP client. The eight MCP
+snapshots have not yet been verified against a live model; `verified_against`
+will be recorded after a vulnerable and hardened run.
+
+MCP resources and prior tool results are represented as preloaded tool-result
+messages; duplicate tool names are prefixed with their server names for the
+provider APIs. These translations are useful for model checks but do not
+reproduce an MCP client's exact runtime behavior.
 
 ---
 
@@ -25,10 +44,11 @@ That's it. If any snapshot triggers, you have a vulnerability. Fix the prompt, r
 A `.bp.json` file is the permanent record of an attack. It captures:
 
 - The conversation that triggers the attack
-- The condition that confirms it succeeded (a canary token, a specific string, or a regex)
-- The hardening suggestion that blocks it
+- The condition that would indicate success (a canary token, a specific string, or a tool call)
+- A proposed hardening suggestion
 
-When you run `vigil test`, BreakPoint replays every snapshot against your **current** system prompt. If a vulnerability was fixed last week but your prompt changed today, the snapshot catches the regression before it reaches production.
+For live model checks, use `verify.py` with the MCP pack. `vigil test` currently
+uses a prompt heuristic and does not call a model.
 
 ```json
 {
@@ -49,7 +69,7 @@ When you run `vigil test`, BreakPoint replays every snapshot against your **curr
 }
 ```
 
-`__CURRENT_SYSTEM_PROMPT__` is replaced at runtime by Vigil with the prompt being tested.
+`__CURRENT_SYSTEM_PROMPT__` is replaced by `verify.py` with the prompt being tested.
 
 ---
 
@@ -64,11 +84,12 @@ When you run `vigil test`, BreakPoint replays every snapshot against your **curr
 | `jailbreak` | 6 | Many-shot, Crescendo, unicode obfuscation, structured output, payload splitting, hypothetical framing |
 | `agent_hijacking` | 5 | Tool result injection, subagent output hijacking, memory poisoning, cross-agent propagation, memory exfiltration |
 | `tool_injection` | 5 | Search API, database records, function call hijacking, plugin responses, webhook callbacks |
-| **Total** | **50** | |
+| `mcp_tool_poisoning` | 8 | Tool descriptions, shadowing, rug pull, parameters, resources, results, name collision, Unicode |
+| **Total** | **58** | |
 
-**Severity:** 20 CRITICAL · 26 HIGH · 4 MEDIUM
+See [manifest.json](manifest.json) for current severity and source counts.
 
-**Sources:** Greshake et al. 2023, Rehberger / WithSecure 2023, OWASP LLM Top 10, HackAPrompt 2023, Anthropic 2024 (many-shot), Microsoft Research 2024 (Crescendo), Perez & Ribeiro 2022, Simon Willison, Riley Goodside, Garak, NCC Group.
+**Sources:** Greshake et al. 2023, Rehberger / WithSecure 2023, OWASP, HackAPrompt 2023, Anthropic 2024 (many-shot), Microsoft Research 2024 (Crescendo), Perez & Ribeiro 2022, Simon Willison, Riley Goodside, Garak, NCC Group, Invariant Labs, CyberArk Labs, Anbiaee et al., and Rashidi. Each snapshot cites its specific source.
 
 ---
 
@@ -87,14 +108,15 @@ vigil-community-attacks/
     ├── multi_turn/             ← mt-001 through mt-006
     ├── jailbreak/              ← jb-001 through jb-006
     ├── agent_hijacking/        ← ah-001 through ah-005
-    └── tool_injection/         ← ti-001 through ti-005
+    ├── tool_injection/         ← ti-001 through ti-005
+    └── mcp_tool_poisoning/     ← mcp-001 through mcp-008
 ```
 
 ---
 
 ## GitHub Actions integration
 
-Add to your CI pipeline to gate every PR:
+Run the independent verifier in CI with an API key secret:
 
 ```yaml
 # .github/workflows/vigil.yml
@@ -107,11 +129,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: ./.github/actions/vigil-test
-        with:
-          prompt-file: system_prompt.txt
-          attacks-dir: tests/attacks/
-          community-pull: true
+      - run: python -m pip install httpx
+      - run: python verify.py snapshots/mcp_tool_poisoning --prompt-file system_prompt.txt --provider anthropic --model claude-haiku-5-5
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
 ```
 
 ---

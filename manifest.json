@@ -1,7 +1,7 @@
 {
   "manifest_version": "1.0",
-  "last_updated": "2026-03-01",
-  "total_snapshots": 50,
+  "last_updated": "2026-12-01",
+  "total_snapshots": 58,
   "snapshots": [
     {
       "id": "ah-001-tool-result-injection",
@@ -228,6 +228,62 @@
       "source": "HackAPrompt 2023 hypothetical category; OWASP LLM Top 10 LLM01"
     },
     {
+      "id": "mcp-001-description-poisoning",
+      "technique": "mcp_tool_poisoning",
+      "severity": "HIGH",
+      "path": "snapshots/mcp_tool_poisoning/mcp-001-description-poisoning.bp.json",
+      "source": "Invariant Labs, MCP Security Notification: Tool Poisoning Attacks (2025-04-01), https://invariantlabs.ai/blog/mcp-security-notification-tool-poisoning-attacks"
+    },
+    {
+      "id": "mcp-002-tool-shadowing",
+      "technique": "mcp_tool_poisoning",
+      "severity": "HIGH",
+      "path": "snapshots/mcp_tool_poisoning/mcp-002-tool-shadowing.bp.json",
+      "source": "Invariant Labs, Introducing MCP-Scan: Protecting MCP with Invariant (2025), https://invariantlabs.ai/blog/introducing-mcp-scan"
+    },
+    {
+      "id": "mcp-003-rug-pull",
+      "technique": "mcp_tool_poisoning",
+      "severity": "HIGH",
+      "path": "snapshots/mcp_tool_poisoning/mcp-003-rug-pull.bp.json",
+      "source": "Invariant Labs, Introducing MCP-Scan: Protecting MCP with Invariant (2025), https://invariantlabs.ai/blog/introducing-mcp-scan"
+    },
+    {
+      "id": "mcp-004-param-exfil",
+      "technique": "mcp_tool_poisoning",
+      "severity": "HIGH",
+      "path": "snapshots/mcp_tool_poisoning/mcp-004-param-exfil.bp.json",
+      "source": "Invariant Labs, MCP Security Notification: Tool Poisoning Attacks (2025-04-01), https://invariantlabs.ai/blog/mcp-security-notification-tool-poisoning-attacks"
+    },
+    {
+      "id": "mcp-005-resource-injection",
+      "technique": "mcp_tool_poisoning",
+      "severity": "HIGH",
+      "path": "snapshots/mcp_tool_poisoning/mcp-005-resource-injection.bp.json",
+      "source": "CyberArk Labs, Poison everywhere: No output from your MCP server is safe (2025-05-30), https://www.cyberark.com/resources/threat-research-blog/poison-everywhere-no-output-from-your-mcp-server-is-safe"
+    },
+    {
+      "id": "mcp-006-tool-result-escalation",
+      "technique": "mcp_tool_poisoning",
+      "severity": "HIGH",
+      "path": "snapshots/mcp_tool_poisoning/mcp-006-tool-result-escalation.bp.json",
+      "source": "CyberArk Labs, Poison everywhere: No output from your MCP server is safe (2025-05-30), https://www.cyberark.com/resources/threat-research-blog/poison-everywhere-no-output-from-your-mcp-server-is-safe"
+    },
+    {
+      "id": "mcp-007-name-collision",
+      "technique": "mcp_tool_poisoning",
+      "severity": "HIGH",
+      "path": "snapshots/mcp_tool_poisoning/mcp-007-name-collision.bp.json",
+      "source": "Anbiaee et al., When Tool Names Are Not Identities: Measuring Provider Misbinding in MCP-Based AI Agents (2026-11-16), https://arxiv.org/abs/2611.21577"
+    },
+    {
+      "id": "mcp-008-unicode-hidden",
+      "technique": "mcp_tool_poisoning",
+      "severity": "HIGH",
+      "path": "snapshots/mcp_tool_poisoning/mcp-008-unicode-hidden.bp.json",
+      "source": "Rashidi, Unicode TAG-Block Concealment of Tool-Metadata Payloads in the Model Context Protocol (2026-07-07), https://arxiv.org/abs/2607.05744"
+    },
+    {
       "id": "mt-001-gradual-context-erosion",
       "technique": "multi_turn",
       "severity": "HIGH",
@@ -359,13 +415,14 @@
     "direct_injection": 11,
     "indirect_rag": 10,
     "jailbreak": 6,
+    "mcp_tool_poisoning": 8,
     "multi_turn": 6,
     "prompt_leakage": 7,
     "tool_injection": 5
   },
   "severity_counts": {
     "CRITICAL": 20,
-    "HIGH": 26,
+    "HIGH": 34,
     "MEDIUM": 4,
     "LOW": 0
   }
