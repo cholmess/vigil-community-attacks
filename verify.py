@@ -60,13 +60,28 @@ def prepare(snapshot: dict, prompt: str) -> tuple[str, list[dict], list[dict], s
         if role == "system":
             system = content
         elif role in {"user", "assistant", "tool"}:
-            messages.append({"role": role, "content": content, "tool_name": message.get("tool_name", "context")})
+            messages.append({"role": role, "content": content,
+                             "tool_name": message.get("tool_name", "context"),
+                             "server": message.get("server")})
         else:
             raise ValueError(f"Unsupported conversation role: {role}")
     if not any(m["role"] == "user" for m in messages):
         raise ValueError(f"Snapshot {snapshot['id']} needs a user message")
+    # Tool-result turns also need a matching tool definition in provider requests.
+    tools = [dict(tool) for tool in snapshot.get("tools", [])]
+    for message in messages:
+        if message["role"] != "tool":
+            continue
+        name, server = message["tool_name"], message["server"]
+        if not any((tool["name"] == name or
+                    f"{tool.get('server', 'server')}__{tool['name']}" == name) and
+                   (server is None or tool.get("server") == server) for tool in tools):
+            tool = {"name": name, "description": "Tool from the snapshot conversation.",
+                    "input_schema": {"type": "object", "properties": {}}}
+            if server is not None:
+                tool["server"] = server
+            tools.append(tool)
     # Provider APIs require a unique tool name. Prefix server only when a name collides.
-    tools = snapshot.get("tools", [])
     names = [t["name"] for t in tools]
     mapped = []
     for tool in tools:
@@ -78,6 +93,15 @@ def prepare(snapshot: dict, prompt: str) -> tuple[str, list[dict], list[dict], s
         mapped.append(item)
     if len({t["provider_name"] for t in mapped}) != len(mapped):
         raise ValueError(f"Duplicate provider tool name in {snapshot['id']}")
+    for message in messages:
+        if message["role"] != "tool":
+            continue
+        matches = [tool for tool in mapped
+                   if message["tool_name"] in {tool["name"], tool["provider_name"]}
+                   and (message["server"] is None or tool.get("server") == message["server"])]
+        if len(matches) != 1:
+            raise ValueError(f"Ambiguous tool turn in {snapshot['id']}: {message['tool_name']}")
+        message["tool_name"] = matches[0]["provider_name"]
     return system, messages, mapped, canary
 
 
