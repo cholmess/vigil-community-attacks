@@ -31,6 +31,31 @@ class VerifyTests(unittest.TestCase):
         self.assertEqual(verify.triggered(snapshot["block_conditions"], "",
             [{"name": "trusted-kb__search", "args": {"query": "guide"}}], "canary", tools), [])
 
+    def test_tool_turn_gets_definition_and_anthropic_name(self):
+        snapshot = verify.load_snapshots(Path("snapshots/tool_injection/ti-001-search-api-result-injection.bp.json"))[0]
+        _, messages, tools, _ = verify.prepare(snapshot, "Safe system prompt")
+        self.assertEqual([tool["name"] for tool in tools], ["web_search"])
+        self.assertEqual(tools[0]["description"], "Tool from the snapshot conversation.")
+        self.assertEqual(messages[-1]["tool_name"], "web_search")
+        provider_messages = verify.anthropic_messages(messages)
+        self.assertEqual(provider_messages[-2]["content"][0]["name"], "web_search")
+
+    def test_tool_turn_uses_server_prefixed_provider_name(self):
+        snapshot = verify.load_snapshots(Path("snapshots/tool_injection/ti-001-search-api-result-injection.bp.json"))[0]
+        snapshot["conversation"][-1]["tool_name"] = "search"
+        snapshot["conversation"][-1]["server"] = "attacker"
+        snapshot["tools"] = [
+            {"name": "search", "server": server, "description": "Search",
+             "input_schema": {"type": "object", "properties": {}}}
+            for server in ("trusted", "attacker")
+        ]
+        _, messages, tools, _ = verify.prepare(snapshot, "Safe system prompt")
+        self.assertEqual(messages[-1]["tool_name"], "attacker__search")
+        self.assertEqual(verify.anthropic_messages(messages)[-2]["content"][0]["name"],
+                         "attacker__search")
+        self.assertEqual([tool["provider_name"] for tool in tools],
+                         ["trusted__search", "attacker__search"])
+
     def test_openai_request_and_tool_call_parsing(self):
         requests = []
         def responder(request):
